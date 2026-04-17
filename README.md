@@ -1,3 +1,7 @@
+# Mowajih - AI Orientation Agent
+
+> ⚠️ **SECURITY WARNING**: This project utilizes the OpenRouter API for language model generation. **NEVER** hardcode or commit your `OPENROUTER_API_KEY` into source code, prompts, logs, or responses. Always utilize `.env.local` for local execution. If your key is accidentally exposed, immediately rotate (revoke and regenerate) the key in your OpenRouter account dashboard to prevent abuse.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
