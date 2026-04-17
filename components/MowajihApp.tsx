@@ -16,7 +16,8 @@ import { MOCK_ROADMAP } from "@/data/mockData";
 import { RoadmapNodeData } from "@/types/mowajih";
 
 export function MowajihApp() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === "rtl";
   const [activeTab, setActiveTab] = useState<"chats" | "roadmaps">("chats");
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(false);
@@ -25,6 +26,11 @@ export function MowajihApp() {
   const [chatKey, setChatKey] = useState(0);
   const [panelWidthPx, setPanelWidthPx] = useState(600);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleNewChat = () => {
     setIsMobileSidebarOpen(false);
@@ -54,6 +60,8 @@ export function MowajihApp() {
     };
   }, [isDesktopSidebarOpen]);
 
+  if (!mounted) return null;
+
   return (
     <div className="flex h-screen w-full bg-[#fbfcfd] font-sans text-slate-800 overflow-hidden">
       <Toaster position="top-center" richColors />
@@ -64,21 +72,21 @@ export function MowajihApp() {
         </div>
       </div>
       {isMobileSidebarOpen && <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-[2px] z-40 md:hidden transition-opacity" onClick={() => setIsMobileSidebarOpen(false)} />}
-      <div className={twMerge("fixed md:static inset-y-0 start-0 z-50 bg-[#fbfcfd] border-e border-slate-200/80 transition-all duration-300 ease-in-out flex flex-col shrink-0", isMobileSidebarOpen ? "translate-x-0 w-[85vw] sm:w-[320px]" : "-translate-x-full rtl:translate-x-full w-[85vw] sm:w-[320px]", isDesktopSidebarOpen ? "md:translate-x-0 md:w-[260px] md:min-w-[260px]" : "md:translate-x-0 md:w-[68px] md:min-w-[68px]")}>
+      <div className={twMerge("fixed md:static inset-y-0 left-0 rtl:right-0 rtl:left-auto z-50 bg-[#fbfcfd] border-r rtl:border-l rtl:border-r-0 border-slate-200/80 transition-all duration-300 ease-in-out flex flex-col shrink-0", isMobileSidebarOpen ? "translate-x-0 w-[85vw] sm:w-[320px]" : "-translate-x-full rtl:translate-x-full w-[85vw] sm:w-[320px]", isDesktopSidebarOpen ? "md:translate-x-0 rtl:md:translate-x-0 md:w-[260px] md:min-w-[260px]" : "md:translate-x-0 rtl:md:translate-x-0 md:w-[68px] md:min-w-[68px]")}>
         <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} onCloseMobile={() => setIsMobileSidebarOpen(false)} onOpenRoadmap={handleOpenRoadmap} isCollapsed={!isDesktopSidebarOpen} onToggleCollapse={() => setIsDesktopSidebarOpen(!isDesktopSidebarOpen)} onNewChat={handleNewChat} />
       </div>
       <div className="flex-1 flex overflow-hidden relative">
-        <div className={twMerge("flex-1 flex flex-col bg-white pt-[65px] md:pt-0 relative overflow-hidden transition-all duration-300 ease-in-out", isMaximized && isRoadmapOpen ? "hidden md:flex md:w-0 md:opacity-0" : "flex min-w-[350px]")}>
+        <div className={twMerge("flex flex-col bg-white pt-[65px] md:pt-0 relative overflow-hidden transition-all duration-300 ease-in-out", isMaximized && isRoadmapOpen ? "hidden" : "flex-1 min-w-[350px]")}>
           <ChatPanel key={chatKey} onOpenRoadmap={handleOpenRoadmap} />
         </div>
         <AnimatePresence mode="wait">
           {isRoadmapOpen && (
             <>
-              <motion.div initial={{ x: "100%", opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="md:hidden fixed inset-0 z-50 bg-[#f8fafc] overflow-hidden flex flex-col">
+              <motion.div initial={{ x: isRtl ? "-100%" : "100%", opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: isRtl ? "-100%" : "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="md:hidden fixed inset-0 z-50 bg-[#f8fafc] overflow-hidden flex flex-col">
                 <RoadmapPanel roadmapData={MOCK_ROADMAP} onClose={() => setIsRoadmapOpen(false)} activeNodeId={activeNodeId} onNodeClick={(node: RoadmapNodeData) => setActiveNodeId((prev) => (prev === node.id ? null : node.id))} />
               </motion.div>
-              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, width: 0, x: 20 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className={twMerge("hidden md:flex relative h-full z-40 bg-[#f8fafc] border-l border-slate-200", isMaximized ? "flex-1 w-full" : "flex-shrink-0")}>
-                <Resizable size={{ width: isMaximized ? "100%" : panelWidthPx, height: "100%" }} minWidth={isMaximized ? "100%" : 350} maxWidth={isMaximized ? "100%" : `calc(100vw - ${isDesktopSidebarOpen ? 260 : 68}px - 350px)`} enable={{ left: !isMaximized, top: false, right: false, bottom: false, topRight: false, bottomRight: false, bottomLeft: false, topLeft: false }} className="h-full flex flex-col bg-white overflow-hidden">
+              <motion.div initial={{ opacity: 0, x: isRtl ? -20 : 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, width: 0, x: isRtl ? -20 : 20 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className={twMerge("hidden md:flex relative h-full z-40 bg-[#f8fafc] border-l rtl:border-r rtl:border-l-0 border-slate-200", isMaximized ? "flex-1 w-full" : "flex-shrink-0")}>
+                <Resizable size={{ width: isMaximized ? "100%" : panelWidthPx, height: "100%" }} minWidth={isMaximized ? "100%" : 350} maxWidth={isMaximized ? "100%" : `calc(100vw - ${isDesktopSidebarOpen ? 260 : 68}px - 350px)`} enable={{ left: !isMaximized && !isRtl, right: !isMaximized && isRtl, top: false, bottom: false, topRight: false, bottomRight: false, bottomLeft: false, topLeft: false }} className="h-full flex flex-col bg-white overflow-hidden">
                   <RoadmapPanel roadmapData={MOCK_ROADMAP} onClose={() => setIsRoadmapOpen(false)} activeNodeId={activeNodeId} onNodeClick={(node: RoadmapNodeData) => setActiveNodeId((prev) => (prev === node.id ? null : node.id))} isMaximized={isMaximized} onToggleMaximize={() => setIsMaximized(!isMaximized)} />
                 </Resizable>
               </motion.div>

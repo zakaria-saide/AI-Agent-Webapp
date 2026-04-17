@@ -63,20 +63,21 @@ function FlowCanvas({ roadmapData, activeNodeId, onNodeClick, isMaximized }: { r
   }, [roadmapData, activeNodeId]);
 
   useEffect(() => {
-    const timeout = setTimeout(() => fitView({ padding: 0.2, duration: 800 }), 300);
-    return () => clearTimeout(timeout);
+    requestAnimationFrame(() => {
+      fitView({ padding: 0.2, duration: 300 });
+    });
   }, [roadmapData.id, isMaximized, fitView]);
 
   return (
     <div ref={containerRef} className="w-full h-full relative">
-      <div className="absolute top-4 right-4 z-20 flex flex-col bg-white shadow-sm border border-slate-200 rounded-lg overflow-hidden">
+      <div className="absolute top-4 left-4 z-20 flex flex-col bg-white shadow-sm border border-slate-200 rounded-lg overflow-hidden">
         <button onClick={() => zoomIn({ duration: 300 })} className="p-2 text-slate-500 hover:text-[#1D546D] hover:bg-slate-50 transition-colors border-b border-slate-100" title={t("roadmap.zoomIn")}><ZoomIn className="w-4 h-4" /></button>
         <button onClick={() => fitView({ duration: 300, padding: 0.2 })} className="p-2 text-slate-500 hover:text-[#1D546D] hover:bg-slate-50 transition-colors border-b border-slate-100" title={t("roadmap.recenter")}><Move className="w-4 h-4" /></button>
         <button onClick={() => zoomOut({ duration: 300 })} className="p-2 text-slate-500 hover:text-[#1D546D] hover:bg-slate-50 transition-colors" title={t("roadmap.zoomOut")}><ZoomOut className="w-4 h-4" /></button>
       </div>
       <ReactFlow nodes={layoutedNodes} edges={layoutedEdges} nodeTypes={nodeTypes} onNodeClick={(_, node) => onNodeClick(node.data.node as RoadmapNodeData)} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} panOnScroll={false} zoomOnScroll minZoom={0.1} maxZoom={3}>
         <Background color="#cbd5e1" variant={BackgroundVariant.Dots} gap={40} size={1.5} />
-        <MiniMap zoomable pannable position="bottom-right" style={{ width: 200, height: 150 }} className="bg-white border border-slate-200 rounded-lg shadow-sm !m-4" />
+        <MiniMap zoomable pannable position="bottom-left" style={{ width: 200, height: 150 }} className="bg-white border border-slate-200 rounded-lg shadow-sm !m-4" />
       </ReactFlow>
     </div>
   );
@@ -101,10 +102,27 @@ export function RoadmapPanel({ roadmapData, onClose, activeNodeId, onNodeClick, 
       </motion.div>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.4 }} className="flex-1 relative overflow-hidden bg-[#f8fafc]">
         <ReactFlowProvider><FlowCanvas roadmapData={roadmapData} activeNodeId={activeNodeId} onNodeClick={onNodeClick} isMaximized={isMaximized} /></ReactFlowProvider>
+        <div className={twMerge("absolute right-0 top-0 w-full sm:w-[320px] md:w-80 h-full bg-white shadow-[-8px_0_32px_-16px_rgba(0,0,0,0.12)] border-l border-slate-200 transform transition-transform duration-300 ease-in-out z-30 flex flex-col font-sans", activeNodeId ? "translate-x-0" : "translate-x-full")}>
+          {activeNode ? (
+            <div className="flex-1 flex flex-col h-full bg-white">
+              <div className="flex items-center justify-between p-4 border-b border-slate-100">
+                <h3 className="font-semibold text-slate-800 text-sm truncate pr-4">{activeNode.label}</h3>
+                <button onClick={() => onNodeClick(activeNode)} className="p-1.5 shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-5 space-y-6 scrollbar-hide">
+                <div className="bg-[#fbfcfd] p-3.5 rounded-xl border border-slate-100">
+                  <p className="text-[10px] font-semibold text-[#1D546D]/60 uppercase tracking-widest mb-1.5">{t("roadmap.targetDiploma")}</p>
+                  <p className="font-semibold text-slate-700 text-[13px]">{activeNode.details.diploma}</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center h-full text-sm font-medium text-slate-400 bg-[#fbfcfd] p-4 text-center">{t("roadmap.selectNode")}</div>
+          )}
+        </div>
       </motion.div>
-      <div className={twMerge("absolute right-0 bottom-0 md:top-[60px] w-full md:w-80 bg-white shadow-[0_-8px_32px_-16px_rgba(0,0,0,0.12)] md:shadow-[-4px_0_24px_-12px_rgba(0,0,0,0.1)] border-t md:border-t-0 md:border-l border-slate-200 transform transition-transform duration-300 ease-in-out z-30 flex flex-col max-h-[70vh] md:max-h-[calc(100vh-60px)] font-sans", activeNodeId ? "translate-y-0 md:translate-x-0" : "translate-y-full md:translate-x-full")}>
-        {activeNode ? <div className="flex-1 overflow-y-auto p-5 space-y-6 scrollbar-hide"><div className="bg-[#fbfcfd] p-3.5 rounded-xl border border-slate-100"><p className="text-[10px] font-semibold text-[#1D546D]/60 uppercase tracking-widest mb-1.5">{t("roadmap.targetDiploma")}</p><p className="font-semibold text-slate-700 text-[13px]">{activeNode.details.diploma}</p></div></div> : <div className="flex items-center justify-center h-full text-sm font-medium text-slate-400 bg-[#fbfcfd] p-4 text-center">{t("roadmap.selectNode")}</div>}
-      </div>
     </div>
   );
 }
