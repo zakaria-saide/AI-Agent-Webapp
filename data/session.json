@@ -1,0 +1,58 @@
+{
+    "report_card": {
+      "term_average": 16.11,
+      "exam_average": null,
+      "grades": [
+        {
+          "subject": "Attendance & Behavior",
+          "score": 19.0,
+          "coefficient": 1
+        },
+        {
+          "subject": "Islamic Education",
+          "score": 14.5,
+          "coefficient": 2
+        },
+        {
+          "subject": "Physical Education",
+          "score": 19.33,
+          "coefficient": 4
+        },
+        {
+          "subject": "Mathematics",
+          "score": 15.83,
+          "coefficient": 7
+        },
+        {
+          "subject": "Philosophy",
+          "score": 13.19,
+          "coefficient": 2
+        },
+        {
+          "subject": "Physics & Chemistry",
+          "score": 15.81,
+          "coefficient": 7
+        },
+        {
+          "subject": "English Language",
+          "score": 14.12,
+          "coefficient": 2
+        },
+        {
+          "subject": "Arabic Language",
+          "score": 14.62,
+          "coefficient": 2
+        },
+        {
+          "subject": "French Language",
+          "score": 14.48,
+          "coefficient": 4
+        },
+        {
+          "subject": "Life and Earth Sciences (SVT)",
+          "score": 18.25,
+          "coefficient": 5
+        }
+      ]
+    }
+  }

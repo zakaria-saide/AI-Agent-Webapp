@@ -1,28 +1,27 @@
 "use client";
 
-import { Map as MapIcon, Mic, MicOff, Send } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Mic, MicOff, Send } from "lucide-react";
+import { motion } from "motion/react";
 import Image from "next/image";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
-import { MOCK_MESSAGES } from "@/data/mockData";
-import { ChatMessage } from "@/types/mowajih";
 
 interface ChatPanelProps {
   onOpenRoadmap: () => void;
 }
 
-export function ChatPanel({ onOpenRoadmap }: ChatPanelProps) {
+export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
   const { t } = useTranslation();
-  const [messages, setMessages] = useState<ChatMessage[]>(MOCK_MESSAGES);
+  const { messages, sendMessage, status } = useChat();
   const [inputValue, setInputValue] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [hasMicPermission, setHasMicPermission] = useState(true);
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
+  const chatFormRef = useRef<HTMLFormElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const dataArrayRef = useRef<Uint8Array | null>(null);
@@ -111,35 +110,29 @@ export function ChatPanel({ onOpenRoadmap }: ChatPanelProps) {
     };
   }, [isListening]);
   useEffect(() => endOfMessagesRef.current?.scrollIntoView({ behavior: "smooth" }), [messages]);
-
-  const handleSend = (e: FormEvent) => {
-    e.preventDefault();
-    if (!inputValue.trim()) return;
-    setMessages((prev) => [...prev, { id: Date.now().toString(), sender: "user", type: "text", text: inputValue }]);
-    setInputValue("");
-    setIsTyping(true);
-    setTimeout(() => setIsTyping(false), 1200);
-    setTimeout(() => chatInputRef.current?.focus(), 10);
-  };
-
-  const renderMessage = (msg: ChatMessage) => {
-    if (msg.type === "widget") {
-      return (
-        <div onClick={onOpenRoadmap} className="group self-start my-4 w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-slate-300 transition-all cursor-pointer overflow-hidden relative">
-          <div className="absolute top-0 left-0 w-1 h-full bg-slate-800 rounded-l-2xl group-hover:w-1.5 transition-all" />
-          <div className="flex items-center justify-between ml-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700"><MapIcon className="w-5 h-5" /></div>
-              <div>
-                <h4 className="font-semibold text-slate-800 text-sm">{msg.text}</h4>
-                <p className="text-xs text-slate-500 mt-0.5 font-medium">{t("chat.viewCanvas")}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
+  useEffect(() => {
+    if (status === "ready") {
+      setTimeout(() => chatInputRef.current?.focus(), 10);
     }
-    return <div className={twMerge("px-5 py-3.5 rounded-2xl max-w-[85%] text-[15px] leading-relaxed shadow-sm font-medium", msg.sender === "user" ? "bg-gradient-to-br from-slate-800 to-slate-900 text-white self-end rounded-br-sm" : "bg-white border border-slate-200 text-slate-700 self-start rounded-bl-sm")}>{msg.text}</div>;
+  }, [status]);
+
+  const isTyping = status === "submitted" || status === "streaming";
+  const hasInput = inputValue.trim().length > 0;
+
+  const getMessageText = (message: (typeof messages)[number]) =>
+    message.parts
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!hasInput || isListening || isTyping) return;
+
+    const text = inputValue.trim();
+    setInputValue("");
+    await sendMessage({ text });
+    setTimeout(() => chatInputRef.current?.focus(), 10);
   };
 
   return (
@@ -163,14 +156,45 @@ export function ChatPanel({ onOpenRoadmap }: ChatPanelProps) {
         )}
         <div className={twMerge("overflow-y-auto scroll-smooth flex flex-col items-center bg-[#fbfcfd] px-[16px] scrollbar-hide transition-all duration-500 ease-in-out z-0 relative", messages.length === 0 ? "hidden" : "flex-1 opacity-100 pt-[32px] pb-[160px]")} style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           <div className="w-full md:max-w-3xl flex flex-col space-y-8">
-            {messages.map((msg) => <div key={msg.id}>{renderMessage(msg)}</div>)}
+            {messages.map((message) => (
+              <div key={message.id}>
+                <div
+                  className={twMerge(
+                    "px-5 py-3.5 rounded-2xl max-w-[85%] text-[15px] leading-relaxed shadow-sm font-medium",
+                    message.role === "user"
+                      ? "bg-gradient-to-br from-slate-800 to-slate-900 text-white self-end rounded-br-sm"
+                      : "bg-white border border-slate-200 text-slate-700 self-start rounded-bl-sm",
+                  )}
+                >
+                  {getMessageText(message)}
+                </div>
+              </div>
+            ))}
             {isTyping && <div className="px-5 py-4 rounded-2xl bg-white border border-slate-200 self-start rounded-bl-sm shadow-sm flex items-center gap-1.5 min-h-[44px]"><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" /><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:150ms]" /><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:300ms]" /></div>}
             <div ref={endOfMessagesRef} />
           </div>
         </div>
         <div className={twMerge("flex flex-col items-center z-10 pointer-events-none w-full", messages.length === 0 ? "relative -mt-2 md:-mt-6 animate-hero-entrance" : "absolute inset-x-0 bottom-0 px-4 pb-8 pt-12 bg-gradient-to-t from-[#fbfcfd] via-[#fbfcfd] 80% to-transparent")}>
-          <form onSubmit={handleSend} onClick={() => chatInputRef.current?.focus()} className={twMerge("relative flex flex-col items-start w-full md:max-w-3xl bg-white border border-slate-200 rounded-[24px] transition-all gap-2 px-[17px] pt-[17px] pb-[12px] shadow-[0_8px_30px_rgba(29,84,109,0.12)] pointer-events-auto", isListening ? "border-[#1D546D]/30 ring-1 ring-[#1D546D]/10" : "focus-within:shadow-[0_8px_30px_rgba(29,84,109,0.2)] focus-within:border-[#1D546D]/30")}>
-            <motion.textarea key="typing" value={inputValue} onChange={(e) => setInputValue(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), handleSend(e))} placeholder={t("emptyState.placeholder")} className="w-full bg-transparent border-none focus:ring-0 py-0 pl-0 pr-2 text-[16px] text-slate-800 placeholder:text-slate-400 font-medium outline-none resize-none overflow-y-auto block leading-normal custom-scrollbar min-h-[24px]" ref={chatInputRef} />
+          <form
+            ref={chatFormRef}
+            onSubmit={handleFormSubmit}
+            onClick={() => chatInputRef.current?.focus()}
+            className={twMerge("relative flex flex-col items-start w-full md:max-w-3xl bg-white border border-slate-200 rounded-[24px] transition-all gap-2 px-[17px] pt-[17px] pb-[12px] shadow-[0_8px_30px_rgba(29,84,109,0.12)] pointer-events-auto", isListening ? "border-[#1D546D]/30 ring-1 ring-[#1D546D]/10" : "focus-within:shadow-[0_8px_30px_rgba(29,84,109,0.2)] focus-within:border-[#1D546D]/30")}
+          >
+            <motion.textarea
+              key="typing"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  chatFormRef.current?.requestSubmit();
+                }
+              }}
+              placeholder={t("emptyState.placeholder")}
+              className="w-full bg-transparent border-none focus:ring-0 py-0 pl-0 pr-2 text-[16px] text-slate-800 placeholder:text-slate-400 font-medium outline-none resize-none overflow-y-auto block leading-normal custom-scrollbar min-h-[24px]"
+              ref={chatInputRef}
+            />
             <div className="flex w-full items-end justify-end gap-[16px] mt-1">
               <button type="button" disabled={!hasMicPermission} onClick={() => (isListening ? stopListening() : startListening())} className={twMerge("transition-all rounded-full flex items-center justify-center relative z-20 cursor-pointer size-[20px]", isListening ? "text-[#1c5569]" : !hasMicPermission ? "text-red-500 cursor-not-allowed" : "text-slate-400 hover:text-[#1D546D]")}>
                 {!hasMicPermission ? (
@@ -190,7 +214,7 @@ export function ChatPanel({ onOpenRoadmap }: ChatPanelProps) {
                   <Mic strokeWidth={1.666} className="w-[20px] h-[20px] relative z-10 transition-all" />
                 )}
               </button>
-              <button type="submit" disabled={!inputValue.trim() || isListening} className={twMerge("transition-all rounded-full flex items-center justify-center relative z-10 size-[20px]", (!inputValue.trim() || isListening) ? "text-slate-300 cursor-not-allowed" : "text-slate-500 hover:text-[#1D546D] cursor-pointer")}><Send strokeWidth={1.666} className="w-[20px] h-[20px]" /></button>
+              <button type="submit" disabled={!hasInput || isListening || isTyping} className={twMerge("transition-all rounded-full flex items-center justify-center relative z-10 size-[20px]", (!hasInput || isListening || isTyping) ? "text-slate-300 cursor-not-allowed" : "text-slate-500 hover:text-[#1D546D] cursor-pointer")}><Send strokeWidth={1.666} className="w-[20px] h-[20px]" /></button>
             </div>
           </form>
         </div>
