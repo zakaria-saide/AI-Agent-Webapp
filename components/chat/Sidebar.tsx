@@ -4,9 +4,12 @@ import { ChevronRight, PanelLeft, PenSquare, Search, X } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { twMerge } from "tailwind-merge";
-import { MOCK_SAVED_ROADMAPS, MOCK_SESSIONS } from "@/data/mockData";
+import useSWR from "swr";
+import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
+
+const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 interface SidebarProps {
   activeTab: "chats" | "roadmaps";
@@ -32,6 +35,9 @@ function Tooltip({ children, label, side = "bottom" }: { children: React.ReactNo
 export function Sidebar({ activeTab, setActiveTab, onCloseMobile, onOpenRoadmap, isCollapsed = false, onToggleCollapse, onNewChat }: SidebarProps) {
   const { t } = useTranslation();
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: chats } = useSWR("/api/chats", fetcher, { fallbackData: [] });
+  const { data: roadmaps } = useSWR("/api/roadmaps", fetcher, { fallbackData: [] });
 
   const handleSearchIconClick = () => {
     if (isCollapsed && onToggleCollapse) {
@@ -92,11 +98,11 @@ export function Sidebar({ activeTab, setActiveTab, onCloseMobile, onOpenRoadmap,
         </div>
         <div className="flex-1 overflow-y-auto px-2 pb-4 pt-1 scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           {activeTab === "chats" ? (
-            <div className="space-y-0.5">{MOCK_SESSIONS.map((session) => (<button key={session.id} className="w-full flex flex-col gap-1 px-3 py-2.5 rounded-[10px] hover:bg-slate-200/50 transition-all text-start group"><div className="flex items-center justify-between w-full"><p className="text-[13px] text-slate-700 font-medium truncate group-hover:text-slate-900">{session.title}</p></div></button>))}</div>
+            <div className="space-y-0.5">{chats.map((session: any) => (<Link key={session.id} href={`/chat/${session.id}`} className="w-full flex flex-col gap-1 px-3 py-2.5 rounded-[10px] hover:bg-slate-200/50 transition-all text-start group"><div className="flex items-center justify-between w-full"><p className="text-[13px] text-slate-700 font-medium truncate group-hover:text-slate-900">{session.title}</p></div></Link>))}</div>
           ) : (
             <div className="space-y-3">
               <h3 className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">{t("sidebar.savedCanvas", "Saved Canvas")}</h3>
-              <div className="grid gap-2.5 px-2">{MOCK_SAVED_ROADMAPS.map((roadmap) => (<button key={roadmap.id} onClick={() => { if (onOpenRoadmap) onOpenRoadmap(); onCloseMobile(); }} className="w-full flex flex-col items-start gap-0 bg-white rounded-[10px] border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:border-slate-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all text-start overflow-hidden group"><div className="p-3 w-full flex items-center justify-between"><p className="text-[12px] font-medium text-slate-700 line-clamp-1">{roadmap.title}</p><ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-colors rtl:rotate-180" /></div></button>))}</div>
+              <div className="grid gap-2.5 px-2">{roadmaps.map((roadmap: any) => (<a key={roadmap.id} href={`/roadmap/${roadmap.id}`} target="_blank" rel="noopener noreferrer" className="w-full flex flex-col items-start gap-0 bg-white rounded-[10px] border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:border-slate-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all text-start overflow-hidden group"><div className="p-3 w-full flex items-center justify-between"><p className="text-[12px] font-medium text-slate-700 line-clamp-1">{roadmap.title}</p><ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-colors rtl:rotate-180" /></div></a>))}</div>
             </div>
           )}
         </div>

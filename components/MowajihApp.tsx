@@ -14,8 +14,16 @@ import { Logo } from "@/components/brand/Logo";
 import { RoadmapPanel } from "@/components/roadmap/RoadmapPanel";
 import { MOCK_ROADMAP } from "@/data/mockData";
 import { RoadmapData, SemanticRoadmapStep } from "@/types/mowajih";
+import { useRouter } from "next/navigation";
+import { Message } from "ai";
 
-export function MowajihApp() {
+interface MowajihAppProps {
+  chatId?: string;
+  initialMessages?: Message[];
+}
+
+export function MowajihApp({ chatId, initialMessages = [] }: MowajihAppProps) {
+  const router = useRouter();
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === "rtl";
   const [activeTab, setActiveTab] = useState<"chats" | "roadmaps">("chats");
@@ -36,12 +44,23 @@ export function MowajihApp() {
     setMounted(true);
   }, []);
 
-  const handleNewChat = () => {
+  const handleNewChat = async () => {
     setIsMobileSidebarOpen(false);
     setIsRoadmapOpen(false);
     setActiveNodeId(null);
     setIsMaximized(false);
-    setChatKey((prev) => prev + 1);
+    
+    try {
+      const res = await fetch("/api/chats", { method: "POST" });
+      if (res.ok) {
+        const newChat = await res.json();
+        router.push(`/chat/${newChat.id}`);
+      } else {
+        toast.error("Failed to create new chat");
+      }
+    } catch (e) {
+      toast.error("Failed to create new chat");
+    }
   };
 
   const handleOpenRoadmap = () => {
@@ -98,7 +117,9 @@ export function MowajihApp() {
       <div className="flex-1 flex overflow-hidden relative">
         <div className={twMerge("flex flex-col bg-white pt-[65px] md:pt-0 relative overflow-hidden transition-all duration-300 ease-in-out", isMaximized && isRoadmapOpen ? "hidden" : "flex-1 min-w-[350px]")}>
           <ChatPanel
-            key={chatKey}
+            key={chatId}
+            chatId={chatId}
+            initialMessages={initialMessages}
             onOpenRoadmap={handleOpenRoadmap}
             onRoadmapGenerating={handleRoadmapGenerating}
             onRoadmapGenerated={handleRoadmapGenerated}

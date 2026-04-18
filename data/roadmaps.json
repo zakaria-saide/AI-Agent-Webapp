@@ -1,0 +1,249 @@
+[
+  {
+    "id": "e2bad6e3-a925-4d43-a7e4-05017ada3c0f",
+    "chatId": "a61fc98a-c1b4-4991-ab91-b1e6ceeeceb0",
+    "title": "Parcours Ingénieur Génie Civil au Maroc",
+    "date": "2026-04-18T07:56:32.745Z",
+    "data": {
+      "id": "genie-civil-maroc",
+      "title": "Parcours Ingénieur Génie Civil au Maroc",
+      "subtitle": "De la 2ème année Bac à la carrière professionnelle",
+      "level": "Bac+5",
+      "domain": "Ingénierie",
+      "steps": [
+        {
+          "id": "start",
+          "type": "start",
+          "title": "2ème Année Bac Sciences Physiques",
+          "description": "Vous êtes actuellement en terminale Sciences Physiques avec une moyenne de 16.11",
+          "metadata": {
+            "badge": "Current",
+            "bacTypes": [
+              "Sciences Physiques"
+            ]
+          }
+        },
+        {
+          "id": "bac-obtention",
+          "type": "requirement",
+          "title": "Obtention du Baccalauréat",
+          "description": "Valider votre bac avec une bonne mention pour maximiser vos chances",
+          "metadata": {
+            "diploma": "Bac Sciences Physiques"
+          }
+        },
+        {
+          "id": "choix-voie",
+          "type": "decision",
+          "title": "Choix de la voie d'accès",
+          "description": "Sélectionner votre parcours vers le diplôme d'ingénieur",
+          "metadata": {
+            "badge": "Decision"
+          }
+        },
+        {
+          "id": "cpge-option",
+          "type": "school",
+          "title": "CPGE Scientifique",
+          "description": "Classes Préparatoires Maths-Physique (MP) ou Physique-Chimie (PC)",
+          "metadata": {
+            "duration": "2 ans",
+            "schoolType": "CPGE",
+            "seuil": "15+ recommandé"
+          }
+        },
+        {
+          "id": "concours-national",
+          "type": "process",
+          "title": "Concours National Commun",
+          "description": "Passer le concours pour intégrer une école d'ingénieurs publique",
+          "metadata": {
+            "badge": "Competition"
+          }
+        },
+        {
+          "id": "emi-genie-civil",
+          "type": "school",
+          "title": "EMI - Génie Civil",
+          "description": "École Mohammadia d'Ingénieurs, spécialité Génie Civil",
+          "metadata": {
+            "city": "Rabat",
+            "duration": "3 ans",
+            "schoolType": "École d'Ingénieurs",
+            "seuil": "Très élevé"
+          }
+        },
+        {
+          "id": "inha-genie-civil",
+          "type": "school",
+          "title": "INHA - Génie Civil",
+          "description": "Institut National des Hautes Études d'Agronomie (option BTP)",
+          "metadata": {
+            "city": "Agadir",
+            "duration": "3 ans",
+            "schoolType": "École d'Ingénieurs"
+          }
+        },
+        {
+          "id": "ensa-option",
+          "type": "school",
+          "title": "ENSA - Génie Civil",
+          "description": "Écoles Nationales des Sciences Appliquées",
+          "metadata": {
+            "city": "Multiples villes",
+            "duration": "5 ans",
+            "schoolType": "ENSA"
+          }
+        },
+        {
+          "id": "fst-option",
+          "type": "school",
+          "title": "FST - Génie Civil",
+          "description": "Faculté des Sciences et Techniques, filière Génie Civil",
+          "metadata": {
+            "duration": "5 ans",
+            "schoolType": "Université",
+            "seuil": "12+ généralement"
+          }
+        },
+        {
+          "id": "ecoles-privees",
+          "type": "school",
+          "title": "Écoles Privées d'Ingénierie",
+          "description": "ESITH, EMSI, HESTIM, etc. avec spécialité Génie Civil",
+          "metadata": {
+            "duration": "5 ans",
+            "schoolType": "Privé",
+            "seuil": "Variable"
+          }
+        },
+        {
+          "id": "diplome-ingenieur",
+          "type": "outcome",
+          "title": "Diplôme d'Ingénieur d'État",
+          "description": "Obtention du diplôme d'ingénieur en Génie Civil",
+          "metadata": {
+            "badge": "Diploma",
+            "diploma": "Bac+5"
+          }
+        },
+        {
+          "id": "debouches",
+          "type": "outcome",
+          "title": "Débouchés Professionnels",
+          "description": "Bureaux d'études, entreprises BTP, collectivités, consulting",
+          "metadata": {
+            "badge": "Career"
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": "1",
+          "source": "start",
+          "target": "bac-obtention",
+          "label": "Préparation",
+          "kind": "default"
+        },
+        {
+          "id": "2",
+          "source": "bac-obtention",
+          "target": "choix-voie",
+          "label": "Après résultats",
+          "kind": "default"
+        },
+        {
+          "id": "3",
+          "source": "choix-voie",
+          "target": "cpge-option",
+          "label": "Voie CPGE",
+          "kind": "recommended"
+        },
+        {
+          "id": "4",
+          "source": "choix-voie",
+          "target": "ensa-option",
+          "label": "Accès direct ENSA",
+          "kind": "alternative"
+        },
+        {
+          "id": "5",
+          "source": "choix-voie",
+          "target": "fst-option",
+          "label": "Via Université",
+          "kind": "alternative"
+        },
+        {
+          "id": "6",
+          "source": "choix-voie",
+          "target": "ecoles-privees",
+          "label": "Écoles privées",
+          "kind": "alternative"
+        },
+        {
+          "id": "7",
+          "source": "cpge-option",
+          "target": "concours-national",
+          "label": "Après 2 ans",
+          "kind": "default"
+        },
+        {
+          "id": "8",
+          "source": "concours-national",
+          "target": "emi-genie-civil",
+          "label": "Classé EMI",
+          "kind": "conditional"
+        },
+        {
+          "id": "9",
+          "source": "concours-national",
+          "target": "inha-genie-civil",
+          "label": "Classé INHA",
+          "kind": "conditional"
+        },
+        {
+          "id": "10",
+          "source": "ensa-option",
+          "target": "diplome-ingenieur",
+          "label": "Cycle ingénieur",
+          "kind": "default"
+        },
+        {
+          "id": "11",
+          "source": "fst-option",
+          "target": "diplome-ingenieur",
+          "label": "Master spécialisé",
+          "kind": "default"
+        },
+        {
+          "id": "12",
+          "source": "ecoles-privees",
+          "target": "diplome-ingenieur",
+          "label": "Formation complète",
+          "kind": "default"
+        },
+        {
+          "id": "13",
+          "source": "emi-genie-civil",
+          "target": "diplome-ingenieur",
+          "label": "3 ans formation",
+          "kind": "default"
+        },
+        {
+          "id": "14",
+          "source": "inha-genie-civil",
+          "target": "diplome-ingenieur",
+          "label": "3 ans formation",
+          "kind": "default"
+        },
+        {
+          "id": "15",
+          "source": "diplome-ingenieur",
+          "target": "debouches",
+          "label": "Insertion pro",
+          "kind": "default"
+        }
+      ]
+    }
+  }
+]

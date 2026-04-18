@@ -14,7 +14,11 @@ import { useDeepgramTranscription } from "@/hooks/useDeepgramTranscription";
 
 import { RoadmapData } from "@/types/mowajih";
 
+import { Message } from "ai";
+
 interface ChatPanelProps {
+  chatId?: string;
+  initialMessages?: Message[];
   onOpenRoadmap: () => void;
   onRoadmapGenerating?: () => void;
   onRoadmapGenerated?: (data: RoadmapData) => void;
@@ -29,9 +33,65 @@ const toolStatusText: Record<string, string> = {
   searchWeb: "Searching live academic data...",
 };
 
-export function ChatPanel({ onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerated }: ChatPanelProps) {
+/**
+ * Safety net: fixes missing spaces after sentence-ending punctuation.
+ * Catches patterns like "mot.Mot" or "phrase!Nouvelle" that the model
+ * occasionally emits when transitioning between paragraphs mid-stream.
+ * Only adds a space — never changes words or meaning.
+ */
+function normalizeText(text: string): string {
+  // Insert a space between sentence-ending punctuation and the next uppercase
+  // letter (Latin + accented chars like É, À, etc.) when no space exists.
+  return text.replace(/([.!?])([A-ZÀ-ÖØ-öø-ÿÀ-ÖØ-Þ])/g, "$1 $2");
+}
+
+/**
+ * Extracts closed options from the last sentence of the assistant's message.
+ * Supports inline lists separated by commas and 'ou'.
+ */
+function extractClosedOptions(text: string): string[] | null {
+  if (!text) return null;
+  const lastSentenceMatch = text.match(/([^.!?\n]+)\?\s*$/);
+  if (!lastSentenceMatch) return null;
+
+  let sentence = lastSentenceMatch[1].trim();
+
+  if (sentence.includes(":")) {
+    sentence = sentence.substring(sentence.lastIndexOf(":") + 1).trim();
+  }
+
+  sentence = sentence.replace(/\*\*|__/g, "");
+
+  if (sentence.includes(",") || /\bou\b/i.test(sentence)) {
+    const tokens = sentence.split(/\s*,\s*|\s+\bou\b\s+/i);
+    const options = tokens
+      .map(t => t.trim().replace(/^[-•]\s*/, ''))
+      .filter(t => t.length > 0 && t.length < 60);
+
+    if (options.length >= 2) {
+      if (!text.match(/:\s*([^.!?\n]+)\?\s*$/)) {
+        const first = options[0].toLowerCase();
+        const prefixes = ["tu préfères le ", "tu préfères la ", "tu préfères les ", "tu préfères ", "vous préférez le ", "vous préférez la ", "vous préférez les ", "vous préférez ", "choisissez entre ", "plutôt "];
+        for (const p of prefixes) {
+          if (first.startsWith(p)) {
+            options[0] = options[0].substring(p.length).trim();
+            break;
+          }
+        }
+      }
+      return options.map(o => o.charAt(0).toUpperCase() + o.slice(1));
+    }
+  }
+
+  return null;
+}
+
+export function ChatPanel({ chatId, initialMessages = [], onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerated }: ChatPanelProps) {
   const { t } = useTranslation();
-  const { messages, sendMessage, status } = useChat();
+  const { messages, sendMessage, status, setMessages } = useChat({
+    id: chatId,
+    initialMessages
+  });
   const [inputValue, setInputValue] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [hasMicPermission, setHasMicPermission] = useState(true);
@@ -203,6 +263,13 @@ export function ChatPanel({ onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerat
         const output = (part as any).output;
         if (output?.success && output?.roadmapData && onRoadmapGenerated) {
           onRoadmapGenerated(output.roadmapData);
+          if (chatId) {
+            fetch("/api/roadmaps", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chatId, title: output.roadmapData.title, data: output.roadmapData })
+            }).catch(console.error);
+          }
         }
       }
     }
@@ -222,9 +289,31 @@ export function ChatPanel({ onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerat
     setInputValue("");
     resetTranscript();
     preMicTextRef.current = "";
+    
+    // Title update logic for new chats
+    if (chatId && messages.length === 0) {
+      const title = text.split(" ").slice(0, 5).join(" ") + (text.split(" ").length > 5 ? "..." : "");
+      fetch(`/api/chats/${chatId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title })
+      }).catch(console.error);
+    }
+    
     await sendMessage({ text });
     setTimeout(() => chatInputRef.current?.focus(), 10);
   };
+
+  // Sync messages to backend
+  useEffect(() => {
+    if (chatId && messages.length > 0 && status !== "streaming" && status !== "submitted") {
+      fetch(`/api/chats/${chatId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages })
+      }).catch(console.error);
+    }
+  }, [messages, status, chatId]);
 
   return (
     <div className="flex flex-col h-full bg-[#fbfcfd] relative font-sans overflow-hidden">
@@ -247,8 +336,12 @@ export function ChatPanel({ onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerat
         )}
         <div className={twMerge("overflow-y-auto scroll-smooth flex flex-col items-center bg-[#fbfcfd] px-[16px] scrollbar-hide transition-all duration-500 ease-in-out z-0 relative", messages.length === 0 ? "hidden" : "flex-1 opacity-100 pt-[32px] pb-[160px]")} style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           <div className="w-full md:max-w-3xl flex flex-col space-y-8">
-            {messages.map((message) => (
-              <div key={message.id} className="flex flex-col gap-2">
+            {messages.map((message, index) => {
+              const isLastAssistant = index === messages.length - 1 && message.role === "assistant" && status !== "streaming";
+              const closedOptions = isLastAssistant ? extractClosedOptions(getMessageText(message)) : null;
+
+              return (
+                <div key={message.id} className={twMerge("flex flex-col gap-2 w-full", message.role === "user" ? "items-end" : "items-start")}>
                 {/* Tool loading indicators (non-roadmap tools) */}
                 {message.role === "assistant" && message.parts
                   .filter((part) => {
@@ -363,13 +456,30 @@ export function ChatPanel({ onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerat
                           ),
                         }}
                       >
-                        {getMessageText(message)}
+                        {normalizeText(getMessageText(message))}
                       </ReactMarkdown>
                     )}
                   </div>
                 )}
+                {closedOptions && (
+                  <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2 mt-1.5 w-full max-w-[85%] self-start px-0.5">
+                    {closedOptions.map((opt, i) => (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          setInputValue("");
+                          sendMessage({ text: opt });
+                        }}
+                        className="px-3.5 py-2 bg-white border border-[#1D546D]/20 hover:border-[#1D546D]/50 hover:bg-[#1D546D]/5 text-[#1D546D] font-medium text-[13px] rounded-[10px] shadow-[0_2px_8px_rgba(29,84,109,0.04)] transition-all active:scale-95 text-start"
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
               </div>
-            ))}
+            );
+          })}
             {isTyping && <div className="px-5 py-4 rounded-2xl bg-white border border-slate-200 self-start rounded-bl-sm shadow-sm flex items-center gap-1.5 min-h-[44px]"><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" /><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:150ms]" /><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:300ms]" /></div>}
             <div ref={endOfMessagesRef} />
           </div>

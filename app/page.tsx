@@ -1,5 +1,5 @@
-import { MowajihApp } from "@/components/MowajihApp";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return <MowajihApp />;
+  redirect("/chat/new");
 }

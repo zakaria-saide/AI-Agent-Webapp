@@ -3,26 +3,7 @@ import { tool, zodSchema } from "ai";
 import fs from "fs/promises";
 import path from "path";
 
-// 1. Fetch My Grades (Student Notes Analyst)
-export const fetchMyGrades = tool({
-  description:
-    "Fetches the detailed transcript, grades, and coefficients for the currently logged-in Moroccan baccalaureate student. Use this whenever you need to evaluate their academic standing or eligibility.",
-  inputSchema: zodSchema(
-    z.object({
-      reason: z.string().describe("Optional justification for fetching the user's grades. Pass an empty string if none."),
-    })
-  ),
-  execute: async ({ reason }) => {
-    try {
-      const filePath = path.join(process.cwd(), "data", "session.json");
-      const raw = await fs.readFile(filePath, "utf-8");
-      return JSON.parse(raw);
-    } catch (error) {
-      console.error("Tool execution failed (fetchMyGrades):", error);
-      return { error: "Failed to fetch student grades. Data unavailable." };
-    }
-  },
-});
+
 
 // 2. Generate Roadmap (Roadmap Architect)
 export const generateRoadmap = tool({
@@ -32,7 +13,7 @@ export const generateRoadmap = tool({
     z.object({
       roadmap: z.object({
         id: z.string().describe("A unique slug identifier for this roadmap"),
-        title: z.string().describe("The main title of the roadmap"),
+        title: z.string().describe("A concise, descriptive title for this specific roadmap (e.g., 'Parcours Médecine (PASS/LAS)')"),
         subtitle: z.string().optional(),
         level: z.string().optional(),
         domain: z.string().optional(),
@@ -113,7 +94,6 @@ export const searchWeb = tool({
 
 // Group all tools for the agent executor
 export const agentTools = {
-  fetchMyGrades,
   generateRoadmap,
   getStudentProfile,
   searchWeb,
