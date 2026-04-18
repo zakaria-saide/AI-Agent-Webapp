@@ -27,7 +27,7 @@ export const fetchMyGrades = tool({
 // 2. Generate Roadmap (Roadmap Architect)
 export const generateRoadmap = tool({
   description:
-    "Generates a full, structured semantic JSON roadmap based on the user's selected track and goal. This creates a visual flowchart for the user.",
+    "Generates a full, structured semantic JSON roadmap based on the user's selected track and goal. This creates a visual flowchart for the user. STRICT RULE: Titles and descriptions for steps/nodes MUST NOT contain emojis or icons.",
   inputSchema: zodSchema(
     z.object({
       roadmap: z.object({

@@ -10,9 +10,14 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
+import { useDeepgramTranscription } from "@/hooks/useDeepgramTranscription";
+
+import { RoadmapData } from "@/types/mowajih";
 
 interface ChatPanelProps {
   onOpenRoadmap: () => void;
+  onRoadmapGenerating?: () => void;
+  onRoadmapGenerated?: (data: RoadmapData) => void;
 }
 
 // Dictionary: maps tool name → human-readable loading label
@@ -24,7 +29,7 @@ const toolStatusText: Record<string, string> = {
   searchWeb: "Searching live academic data...",
 };
 
-export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
+export function ChatPanel({ onOpenRoadmap, onRoadmapGenerating, onRoadmapGenerated }: ChatPanelProps) {
   const { t } = useTranslation();
   const { messages, sendMessage, status } = useChat();
   const [inputValue, setInputValue] = useState("");
@@ -39,6 +44,22 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
+  // Stores the raw MediaStream so we can pass it to Deepgram
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  // Tracks already-processed tool call events to prevent duplicate state transitions
+  const processedToolCallsRef = useRef<Set<string>>(new Set());
+
+  // Deepgram transcription hook
+  const {
+    startTranscription,
+    stopTranscription,
+    interimText,
+    finalText,
+    reset: resetTranscript,
+  } = useDeepgramTranscription();
+
+  // Keep a ref to the "pre-mic" text so we can append instead of overwrite
+  const preMicTextRef = useRef<string>("");
 
   useEffect(() => {
     const timer = setTimeout(() => chatInputRef.current?.focus(), 100);
@@ -53,6 +74,8 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Store the stream so Deepgram can consume it
+      mediaStreamRef.current = stream;
       const AudioContextCtor =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
@@ -68,6 +91,11 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
       sourceRef.current = source;
       dataArrayRef.current = new Uint8Array(analyser.frequencyBinCount);
       setIsListening(true);
+
+      // Save any text already in the input so we can append to it
+      preMicTextRef.current = inputValue;
+      // Start streaming to Deepgram
+      startTranscription(stream);
       let time = 0;
 
       const updateWaveform = () => {
@@ -112,6 +140,10 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
       sourceRef.current.disconnect();
     }
     if (audioContextRef.current && audioContextRef.current.state !== "closed") audioContextRef.current.close();
+    // Stop Deepgram and keep final text in input
+    stopTranscription();
+    // Tracks in mediaStreamRef are already stopped above via sourceRef
+    mediaStreamRef.current = null;
     setIsListening(false);
   };
 
@@ -130,6 +162,52 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
   const isTyping = status === "submitted" || status === "streaming";
   const hasInput = inputValue.trim().length > 0;
 
+  // Merge Deepgram transcript into the input field while recording is active
+  useEffect(() => {
+    if (!isListening) return;
+    // Build the current live view: pre-mic text + all confirmed finals + current interim
+    const base = preMicTextRef.current;
+    const confirmed = finalText ? (base ? " " : "") + finalText : "";
+    const evolving = interimText ? ((base + confirmed).length > 0 ? " " : "") + interimText : "";
+    setInputValue(base + confirmed + evolving);
+  }, [isListening, finalText, interimText]);
+
+  // Listen for generateRoadmap tool state changes to drive the panel
+  useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (!lastMessage || lastMessage.role !== "assistant") return;
+
+    for (const part of lastMessage.parts) {
+      const isToolPart = part.type.startsWith("tool-") || part.type === "dynamic-tool";
+      if (!isToolPart) continue;
+
+      const toolCallId = (part as any).toolCallId;
+      const name = (part as any).toolName ?? getToolName(part as any);
+      if (name !== "generateRoadmap") continue;
+
+      const state = (part as any).state as string;
+
+      // Tool started → open panel with skeleton
+      if ((state === "input-streaming" || state === "input-available") &&
+        !processedToolCallsRef.current.has(toolCallId + ":start")
+      ) {
+        processedToolCallsRef.current.add(toolCallId + ":start");
+        onRoadmapGenerating?.();
+      }
+
+      // Tool finished → render real roadmap
+      if (state === "output-available" &&
+        !processedToolCallsRef.current.has(toolCallId + ":end")
+      ) {
+        processedToolCallsRef.current.add(toolCallId + ":end");
+        const output = (part as any).output;
+        if (output?.success && output?.roadmapData && onRoadmapGenerated) {
+          onRoadmapGenerated(output.roadmapData);
+        }
+      }
+    }
+  }, [messages, onRoadmapGenerating, onRoadmapGenerated]);
+
   const getMessageText = (message: (typeof messages)[number]) =>
     message.parts
       .filter((part) => part.type === "text")
@@ -142,6 +220,8 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
 
     const text = inputValue.trim();
     setInputValue("");
+    resetTranscript();
+    preMicTextRef.current = "";
     await sendMessage({ text });
     setTimeout(() => chatInputRef.current?.focus(), 10);
   };
@@ -169,24 +249,81 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
           <div className="w-full md:max-w-3xl flex flex-col space-y-8">
             {messages.map((message) => (
               <div key={message.id} className="flex flex-col gap-2">
-                {/* Tool invocation loading indicators — rendered from parts */}
+                {/* Tool loading indicators (non-roadmap tools) */}
                 {message.role === "assistant" && message.parts
                   .filter((part) => {
                     const isToolPart = part.type.startsWith("tool-") || part.type === "dynamic-tool";
                     const isLoading = (part as any).state === "input-streaming" || (part as any).state === "input-available";
-                    return isToolPart && isLoading;
+                    const name = (part as any).toolName ?? "";
+                    // generateRoadmap has its own card below
+                    return isToolPart && isLoading && name !== "generateRoadmap";
                   })
                   .map((part, i) => {
                     const name = (part as any).toolName ?? getToolName(part as any);
                     const label = toolStatusText[name] ?? "Processing data...";
                     return (
                       <div key={i} className="flex items-center gap-2.5 self-start px-4 py-2.5 bg-white border border-slate-200 rounded-2xl rounded-bl-sm shadow-sm animate-pulse">
-                        {/* Spinning icon */}
                         <svg className="w-3.5 h-3.5 text-[#1D546D] animate-spin flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                           <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                         </svg>
                         <span className="text-[13px] font-medium text-slate-500">{label}</span>
                       </div>
+                    );
+                  })
+                }
+
+                {/* generateRoadmap state-aware card */}
+                {message.role === "assistant" && message.parts
+                  .filter((part) => {
+                    const isToolPart = part.type.startsWith("tool-") || part.type === "dynamic-tool";
+                    const name = (part as any).toolName ?? "";
+                    return isToolPart && name === "generateRoadmap";
+                  })
+                  .map((part, i) => {
+                    const state = (part as any).state as string;
+                    const isBuilding = state === "input-streaming" || state === "input-available";
+                    const isDone = state === "output-available";
+                    if (!isBuilding && !isDone) return null;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={onOpenRoadmap}
+                        className="self-start flex items-center gap-3 px-4 py-3 bg-white border border-[#1D546D]/20 rounded-2xl rounded-bl-sm shadow-sm hover:border-[#1D546D]/40 hover:shadow-md transition-all group cursor-pointer text-left"
+                      >
+                        {/* Icon */}
+                        <div className={twMerge(
+                          "p-2 rounded-xl transition-colors",
+                          isBuilding ? "bg-[#1D546D]/10" : "bg-[#1D546D]"
+                        )}>
+                          {isBuilding ? (
+                            <svg className="w-4 h-4 text-[#1D546D] animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                            </svg>
+                          ) : (
+                            <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+                            </svg>
+                          )}
+                        </div>
+                        {/* Label */}
+                        <div>
+                          <p className={twMerge(
+                            "text-[13px] font-semibold",
+                            isBuilding ? "text-slate-500" : "text-slate-800"
+                          )}>
+                            {isBuilding
+                              ? <span className="animate-pulse">Génération de la roadmap en cours...</span>
+                              : "Roadmap Interactive Générée"
+                            }
+                          </p>
+                          {isDone && (
+                            <p className="text-[11px] font-medium text-[#1D546D] mt-0.5 group-hover:underline">
+                              Voir la roadmap →
+                            </p>
+                          )}
+                        </div>
+                      </button>
                     );
                   })
                 }

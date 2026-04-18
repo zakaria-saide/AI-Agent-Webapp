@@ -18,6 +18,7 @@ interface RoadmapPanelProps {
   onNodeClick: (node: SemanticRoadmapStep) => void;
   isMaximized?: boolean;
   onToggleMaximize?: () => void;
+  isGenerating?: boolean;
 }
 
 function FlowCanvas({
@@ -81,7 +82,7 @@ function FlowCanvas({
   );
 }
 
-export function RoadmapPanel({ roadmapData, onClose, activeNodeId, onNodeClick, isMaximized = false, onToggleMaximize }: RoadmapPanelProps) {
+export function RoadmapPanel({ roadmapData, onClose, activeNodeId, onNodeClick, isMaximized = false, onToggleMaximize, isGenerating = false }: RoadmapPanelProps) {
   const { t } = useTranslation();
   const activeNode = roadmapData.steps.find((n) => n.id === activeNodeId);
   
@@ -100,7 +101,41 @@ export function RoadmapPanel({ roadmapData, onClose, activeNodeId, onNodeClick, 
         </div>
       </motion.div>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.4 }} className="flex-1 relative overflow-hidden bg-[#f8fafc]">
-        <ReactFlowProvider><FlowCanvas roadmapData={roadmapData} activeNodeId={activeNodeId} onNodeClick={onNodeClick} isMaximized={isMaximized} /></ReactFlowProvider>
+        {isGenerating ? (
+          /* ─── Skeleton ─── */
+          <div className="w-full h-full flex flex-col items-center justify-start pt-12 gap-0 overflow-hidden select-none">
+            {/* Simulate 5 tiers of a flowchart skeleton */}
+            {["w-40", "w-52", "w-36", "w-48", "w-44"].map((w, i) => (
+              <div key={i} className="flex flex-col items-center">
+                {i > 0 && (
+                  <div className="w-0.5 h-8 bg-slate-200 animate-pulse" />
+                )}
+                <div
+                  className={`${w} h-12 rounded-xl bg-slate-200 animate-pulse shadow-sm`}
+                  style={{ animationDelay: `${i * 120}ms` }}
+                />
+              </div>
+            ))}
+            {/* Branch row */}
+            <div className="w-0.5 h-8 bg-slate-200 animate-pulse" />
+            <div className="flex items-start gap-6">
+              {["w-32", "w-36", "w-28"].map((w, i) => (
+                <div key={i} className="flex flex-col items-center">
+                  <div className="w-0.5 h-4 bg-slate-200 animate-pulse" />
+                  <div
+                    className={`${w} h-11 rounded-xl bg-slate-200 animate-pulse shadow-sm`}
+                    style={{ animationDelay: `${(i + 5) * 120}ms` }}
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="mt-10 text-[13px] font-medium text-slate-400 animate-pulse">
+              Construction de votre roadmap...
+            </p>
+          </div>
+        ) : (
+          <ReactFlowProvider><FlowCanvas roadmapData={roadmapData} activeNodeId={activeNodeId} onNodeClick={onNodeClick} isMaximized={isMaximized} /></ReactFlowProvider>
+        )}
         <div className={twMerge("absolute right-0 top-0 w-full sm:w-[320px] md:w-80 h-full bg-white shadow-[-8px_0_32px_-16px_rgba(0,0,0,0.12)] border-l border-slate-200 transform transition-transform duration-300 ease-in-out z-30 flex flex-col font-sans", activeNodeId ? "translate-x-0" : "translate-x-full")}>
           {activeNode ? (
             <div className="flex-1 flex flex-col h-full bg-white">
