@@ -13,7 +13,7 @@ import { Sidebar } from "@/components/chat/Sidebar";
 import { Logo } from "@/components/brand/Logo";
 import { RoadmapPanel } from "@/components/roadmap/RoadmapPanel";
 import { MOCK_ROADMAP } from "@/data/mockData";
-import { RoadmapNodeData } from "@/types/mowajih";
+import { SemanticRoadmapStep } from "@/types/mowajih";
 
 export function MowajihApp() {
   const { t, i18n } = useTranslation();
@@ -83,11 +83,11 @@ export function MowajihApp() {
           {isRoadmapOpen && (
             <>
               <motion.div initial={{ x: isRtl ? "-100%" : "100%", opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: isRtl ? "-100%" : "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="md:hidden fixed inset-0 z-50 bg-[#f8fafc] overflow-hidden flex flex-col">
-                <RoadmapPanel roadmapData={MOCK_ROADMAP} onClose={() => setIsRoadmapOpen(false)} activeNodeId={activeNodeId} onNodeClick={(node: RoadmapNodeData) => setActiveNodeId((prev) => (prev === node.id ? null : node.id))} />
+                <RoadmapPanel roadmapData={MOCK_ROADMAP} onClose={() => setIsRoadmapOpen(false)} activeNodeId={activeNodeId} onNodeClick={(node: SemanticRoadmapStep) => setActiveNodeId((prev) => (prev === node.id ? null : node.id))} />
               </motion.div>
               <motion.div initial={{ opacity: 0, x: isRtl ? -20 : 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, width: 0, x: isRtl ? -20 : 20 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className={twMerge("hidden md:flex relative h-full z-40 bg-[#f8fafc] border-l rtl:border-r rtl:border-l-0 border-slate-200", isMaximized ? "flex-1 w-full" : "flex-shrink-0")}>
                 <Resizable size={{ width: isMaximized ? "100%" : panelWidthPx, height: "100%" }} minWidth={isMaximized ? "100%" : 350} maxWidth={isMaximized ? "100%" : `calc(100vw - ${isDesktopSidebarOpen ? 260 : 68}px - 350px)`} enable={{ left: !isMaximized && !isRtl, right: !isMaximized && isRtl, top: false, bottom: false, topRight: false, bottomRight: false, bottomLeft: false, topLeft: false }} className="h-full flex flex-col bg-white overflow-hidden">
-                  <RoadmapPanel roadmapData={MOCK_ROADMAP} onClose={() => setIsRoadmapOpen(false)} activeNodeId={activeNodeId} onNodeClick={(node: RoadmapNodeData) => setActiveNodeId((prev) => (prev === node.id ? null : node.id))} isMaximized={isMaximized} onToggleMaximize={() => setIsMaximized(!isMaximized)} />
+                  <RoadmapPanel roadmapData={MOCK_ROADMAP} onClose={() => setIsRoadmapOpen(false)} activeNodeId={activeNodeId} onNodeClick={(node: SemanticRoadmapStep) => setActiveNodeId((prev) => (prev === node.id ? null : node.id))} isMaximized={isMaximized} onToggleMaximize={() => setIsMaximized(!isMaximized)} />
                 </Resizable>
               </motion.div>
             </>

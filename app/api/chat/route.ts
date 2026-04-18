@@ -1,6 +1,7 @@
 import { executeAgent } from "@/lib/agent/executor";
 
 export async function POST(req: Request) {
+  // Trigger HMR
   console.log("Chat Request Received");
 
   try {
@@ -10,7 +11,9 @@ export async function POST(req: Request) {
     return await executeAgent(messages);
   } catch (error) {
     console.error("API Route Error:", error);
-    return new Response(JSON.stringify({ error: "Failed to process chat workflow." }), {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const errStack = error instanceof Error ? error.stack : undefined;
+    return new Response(JSON.stringify({ error: "Failed to process chat workflow.", details: errMsg, stack: errStack }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });

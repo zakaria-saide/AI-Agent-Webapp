@@ -3,7 +3,9 @@
 import { Mic, MicOff, Send } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
+import ReactMarkdown from "react-markdown";
 import { useChat } from "@ai-sdk/react";
+import { getToolName } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -12,6 +14,15 @@ import { twMerge } from "tailwind-merge";
 interface ChatPanelProps {
   onOpenRoadmap: () => void;
 }
+
+// Dictionary: maps tool name → human-readable loading label
+const toolStatusText: Record<string, string> = {
+  fetchMyGrades: "Analyzing Massar academic records...",
+  manageMemory: "Updating user preferences...",
+  generateRoadmap: "Plotting academic pathways...",
+  getStudentProfile: "Loading student profile...",
+  searchWeb: "Searching live academic data...",
+};
 
 export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
   const { t } = useTranslation();
@@ -138,7 +149,7 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
   return (
     <div className="flex flex-col h-full bg-[#fbfcfd] relative font-sans overflow-hidden">
       <div className={twMerge("flex-1 w-full h-full flex flex-col overflow-hidden relative", messages.length === 0 ? "items-center justify-center p-4" : "")}>
-        <div className="absolute top-4 start-6 md:start-8 h-8 flex items-center z-20 pointer-events-none">
+        <div className="absolute top-4 start-6 md:start-8 h-8 hidden md:flex items-center z-20 pointer-events-none">
           <span className="font-bold text-xl md:text-2xl text-[#1D546D] tracking-tight">{t("appName")}</span>
         </div>
         {messages.length === 0 && (
@@ -157,17 +168,69 @@ export function ChatPanel({ onOpenRoadmap: _onOpenRoadmap }: ChatPanelProps) {
         <div className={twMerge("overflow-y-auto scroll-smooth flex flex-col items-center bg-[#fbfcfd] px-[16px] scrollbar-hide transition-all duration-500 ease-in-out z-0 relative", messages.length === 0 ? "hidden" : "flex-1 opacity-100 pt-[32px] pb-[160px]")} style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           <div className="w-full md:max-w-3xl flex flex-col space-y-8">
             {messages.map((message) => (
-              <div key={message.id}>
-                <div
-                  className={twMerge(
-                    "px-5 py-3.5 rounded-2xl max-w-[85%] text-[15px] leading-relaxed shadow-sm font-medium",
-                    message.role === "user"
-                      ? "bg-gradient-to-br from-slate-800 to-slate-900 text-white self-end rounded-br-sm"
-                      : "bg-white border border-slate-200 text-slate-700 self-start rounded-bl-sm",
-                  )}
-                >
-                  {getMessageText(message)}
-                </div>
+              <div key={message.id} className="flex flex-col gap-2">
+                {/* Tool invocation loading indicators — rendered from parts */}
+                {message.role === "assistant" && message.parts
+                  .filter((part) => {
+                    const isToolPart = part.type.startsWith("tool-") || part.type === "dynamic-tool";
+                    const isLoading = (part as any).state === "input-streaming" || (part as any).state === "input-available";
+                    return isToolPart && isLoading;
+                  })
+                  .map((part, i) => {
+                    const name = (part as any).toolName ?? getToolName(part as any);
+                    const label = toolStatusText[name] ?? "Processing data...";
+                    return (
+                      <div key={i} className="flex items-center gap-2.5 self-start px-4 py-2.5 bg-white border border-slate-200 rounded-2xl rounded-bl-sm shadow-sm animate-pulse">
+                        {/* Spinning icon */}
+                        <svg className="w-3.5 h-3.5 text-[#1D546D] animate-spin flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                        </svg>
+                        <span className="text-[13px] font-medium text-slate-500">{label}</span>
+                      </div>
+                    );
+                  })
+                }
+
+                {/* Main message bubble */}
+                {getMessageText(message) && (
+                  <div
+                    className={twMerge(
+                      "px-5 py-3.5 rounded-2xl max-w-[85%] shadow-sm",
+                      message.role === "user"
+                        ? "bg-gradient-to-br from-slate-800 to-slate-900 text-white self-end rounded-br-sm text-[15px] leading-relaxed font-medium"
+                        : "bg-white border border-slate-200 text-slate-700 self-start rounded-bl-sm",
+                    )}
+                  >
+                    {message.role === "user" ? (
+                      getMessageText(message)
+                    ) : (
+                      <ReactMarkdown
+                        components={{
+                          p: ({ children }) => (
+                            <p className="text-[15px] leading-relaxed font-medium mb-2 last:mb-0">{children}</p>
+                          ),
+                          ol: ({ children }) => (
+                            <ol className="list-decimal list-outside ps-5 space-y-2 my-2">{children}</ol>
+                          ),
+                          ul: ({ children }) => (
+                            <ul className="list-disc list-outside ps-5 space-y-2 my-2">{children}</ul>
+                          ),
+                          li: ({ children }) => (
+                            <li className="text-[15px] leading-relaxed font-medium">{children}</li>
+                          ),
+                          strong: ({ children }) => (
+                            <strong className="font-semibold text-slate-800">{children}</strong>
+                          ),
+                          em: ({ children }) => (
+                            <em className="italic text-slate-600">{children}</em>
+                          ),
+                        }}
+                      >
+                        {getMessageText(message)}
+                      </ReactMarkdown>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
             {isTyping && <div className="px-5 py-4 rounded-2xl bg-white border border-slate-200 self-start rounded-bl-sm shadow-sm flex items-center gap-1.5 min-h-[44px]"><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" /><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:150ms]" /><div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:300ms]" /></div>}

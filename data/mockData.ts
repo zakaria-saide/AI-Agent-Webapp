@@ -18,29 +18,25 @@ export const MOCK_MESSAGES: ChatMessage[] = [];
 export const MOCK_ROADMAP: RoadmapData = {
   id: "est_options",
   title: "EST Options",
-  nodes: [
+  subtitle: "Pathways for Technology Studies",
+  level: "Bac",
+  domain: "Engineering & Technology",
+  steps: [
     {
       id: "bac",
-      label: "Baccalaureat Scientifique",
-      status: "completed",
-      x: 50,
-      y: 5,
-      connections: ["cpge", "univ", "est"],
-      details: {
+      type: "start",
+      title: "Baccalaureat Scientifique",
+      metadata: {
         diploma: "Bac SM/PC/SVT",
-        seuil: "N/A",
         duration: "3 years",
         bacTypes: ["Sciences Mathematiques", "Physique Chimie", "SVT"],
       },
     },
     {
       id: "cpge",
-      label: "CPGE",
-      status: "alternative",
-      x: 20,
-      y: 15,
-      connections: ["cnc"],
-      details: {
+      type: "school",
+      title: "CPGE",
+      metadata: {
         diploma: "Classes Preparatoires",
         seuil: "16.00+",
         duration: "2 years",
@@ -49,12 +45,9 @@ export const MOCK_ROADMAP: RoadmapData = {
     },
     {
       id: "univ",
-      label: "Universite / FST",
-      status: "alternative",
-      x: 80,
-      y: 15,
-      connections: ["licence_fond", "licence_pro_fst"],
-      details: {
+      type: "school",
+      title: "Universite / FST",
+      metadata: {
         diploma: "DEUG / DUT",
         seuil: "12.00+",
         duration: "2 years",
@@ -63,17 +56,19 @@ export const MOCK_ROADMAP: RoadmapData = {
     },
     {
       id: "est",
-      label: "EST (Ecole Superieure de Technologie)",
-      status: "current",
-      x: 50,
-      y: 15,
-      connections: ["dut_info", "dut_tm", "dut_ge"],
-      details: {
+      type: "school",
+      title: "EST (Ecole Superieure de Technologie)",
+      metadata: {
         diploma: "DUT",
         seuil: "14.50+",
         duration: "2 years",
         bacTypes: ["SM", "PC", "SVT", "STE", "STM"],
       },
     },
+  ],
+  links: [
+    { id: "e1", source: "bac", target: "cpge", kind: "conditional" },
+    { id: "e2", source: "bac", target: "univ", kind: "alternative" },
+    { id: "e3", source: "bac", target: "est", kind: "recommended" },
   ],
 };
