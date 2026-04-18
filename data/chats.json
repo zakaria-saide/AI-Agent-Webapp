@@ -132,9 +132,34 @@
   },
   {
     "id": "a4e411cf-2fda-4cf1-b489-953ade695c84",
-    "title": "Nouvelle discussion",
+    "title": "je veux s'orienter en ingenieurie",
     "date": "2026-04-18T07:51:18.662Z",
-    "messages": []
+    "messages": [
+      {
+        "parts": [
+          {
+            "type": "text",
+            "text": "je veux s'orienter en ingenieurie"
+          }
+        ],
+        "id": "AkPIzSby2jiZsgTP",
+        "role": "user"
+      },
+      {
+        "id": "7nuiUnLZQQsTurr6",
+        "role": "assistant",
+        "parts": [
+          {
+            "type": "step-start"
+          },
+          {
+            "type": "text",
+            "text": "Excellent ! Je vois que vous êtes en **2ème année Bac Sciences Physiques et Chimiques** avec une moyenne de **16.11**, ce qui vous place dans une très bonne position pour les filières d'ingénierie.\n\nPour vous orienter précisément, je dois savoir quel domaine d'ingénierie vous intéresse le plus. Les principales options pour votre profil sont :\n\n- **Génie Civil**\n- **Génie Mécanique**\n- **Génie Électrique**\n- **Génie Informatique**\n- **Génie Chimique/Procédés**\n- **Génie Industriel**\n\nQuel domaine vous attire le plus ?",
+            "state": "done"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "03f0a5a0-61a7-46d6-87eb-d4baa4bb91bf",
